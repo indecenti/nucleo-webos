@@ -9,7 +9,7 @@ const H=window.WriterHost;
 await H.ready;
 const $=id=>document.getElementById(id),editor=$("editor"),page=$("page"),ovl=$("ovl");
 const DEFPAGE={size:/^en/.test(H.lang)?"letter":"a4",orient:"portrait",mt:1,mr:1,mb:1,ml:1,header:"",footer:"",nums:false};
-const PAPER=[["letter","Letter (8.5 × 11 in)",8.5,11],["legal","Legal (8.5 × 14 in)",8.5,14],["a0","A0 (841 × 1189 mm)",841/25.4,1189/25.4],["a1","A1 (594 × 841 mm)",594/25.4,841/25.4],["a2","A2 (420 × 594 mm)",420/25.4,594/25.4],["a3","A3 (297 × 420 mm)",297/25.4,420/25.4],["a4","A4 (210 × 297 mm)",210/25.4,297/25.4],["a5","A5 (148 × 210 mm)",148/25.4,210/25.4],["a6","A6 (105 × 148 mm)",105/25.4,148/25.4],["b0","B0 (1000 × 1414 mm)",1000/25.4,1414/25.4],["b1","B1 (707 × 1000 mm)",707/25.4,1000/25.4],["b2","B2 (500 × 707 mm)",500/25.4,707/25.4],["b3","B3 (353 × 500 mm)",353/25.4,500/25.4],["b4","B4 (250 × 353 mm)",250/25.4,353/25.4],["b5","B5 (176 × 250 mm)",176/25.4,250/25.4],["b6","B6 (125 × 176 mm)",125/25.4,176/25.4]],SIZES=Object.fromEntries(PAPER.map(p=>[p[0],[p[2],p[3]]]));
+const PAPER=[["letter","Letter (8.5 × 11 in)",8.5,11],["legal","Legal (8.5 × 14 in)",8.5,14],["a0","A0 (841 × 1189 mm)",841/25.4,1189/25.4],["a1","A1 (594 × 841 mm)",594/25.4,841/25.4],["a2","A2 (420 × 594 mm)",420/25.4,594/25.4],["a3","A3 (297 × 420 mm)",297/25.4,420/25.4],["a4","A4 (210 × 297 mm)",210/25.4,297/25.4],["a5","A5 (148 × 210 mm)",148/25.4,210/25.4],["a6","A6 (105 × 148 mm)",105/25.4,148/25.4],["b0","B0 ISO (1000 × 1414 mm)",1000/25.4,1414/25.4],["b1","B1 ISO (707 × 1000 mm)",707/25.4,1000/25.4],["b2","B2 ISO (500 × 707 mm)",500/25.4,707/25.4],["b3","B3 ISO (353 × 500 mm)",353/25.4,500/25.4],["b4","B4 ISO (250 × 353 mm)",250/25.4,353/25.4],["b5","B5 ISO (176 × 250 mm)",176/25.4,250/25.4],["b6","B6 ISO (125 × 176 mm)",125/25.4,176/25.4],["jb3","B3 JIS (364 × 515 mm)",364/25.4,515/25.4],["jb4","B4 JIS (257 × 364 mm)",257/25.4,364/25.4],["jb5","B5 JIS (182 × 257 mm)",182/25.4,257/25.4],["jb6","B6 JIS (128 × 182 mm)",128/25.4,182/25.4]],SIZES=Object.fromEntries(PAPER.map(p=>[p[0],[p[2],p[3]]]));
 
 const FONTS={"Office-style":["Calibri","Arial","Helvetica","Georgia","Times New Roman","Verdana","Tahoma","Trebuchet MS","Palatino Linotype","Garamond","Courier New","Comic Sans MS"],"Free / LibreOffice":["Liberation Sans","Liberation Serif","Liberation Mono","Carlito","Caladea","DejaVu Sans","DejaVu Serif","DejaVu Sans Mono"]};
 let userFonts=[];
@@ -47,7 +47,7 @@ const html2el=h=>{const d=document.createElement("div");d.innerHTML=h;return d};
 // ---------- settings & page ----------
 const WS_DEF="#eef1f5",WS_DARK="#1a2231",sysDark=()=>document.documentElement.dataset.theme==="dark";
 function applyWs(){const c=S.wsMode==="custom"?(/^#[0-9a-f]{6}$/i.test(S.wsColor)?S.wsColor:WS_DEF):S.wsMode==="system"?(sysDark()?WS_DARK:WS_DEF):WS_DEF;
-  const w=$("workspace");w.style.background=c;const n=parseInt(c.slice(1),16),lum=((n>>16)&255)*.299+((n>>8)&255)*.587+(n&255)*.114;
+  const w=$("workspace");w.style.background=c;document.documentElement.style.setProperty("--ws",c);const n=parseInt(c.slice(1),16),lum=((n>>16)&255)*.299+((n>>8)&255)*.587+(n&255)*.114;
   w.querySelector(".ruler").style.color=lum<110?"#9aa6bb":"#8b94a4";return c}
 H.onTheme(th=>{applyTheme(th);if(S.wsMode==="system")applyWs()});
 function applyTheme(th){if(!th)return;document.documentElement.dataset.theme=th.mode==="light"?"light":"dark";if(/^#[0-9a-f]{3,8}$/i.test(th.accent||""))document.documentElement.style.setProperty("--blue",th.accent)}
@@ -62,7 +62,7 @@ const zf=()=>{const w=page.offsetWidth;return w?page.getBoundingClientRect().wid
 function fitZoom(){const ws=$("workspace"),avail=ws.clientWidth-(innerWidth<760?16:48);return Math.max(.25,Math.min(2,avail/page.offsetWidth))}
 function curZoom(){if(!CAN_ZOOM)return 1;if(S.zoom==="fit")return fitZoom();if(S.zoom==="auto")return Math.min(1,fitZoom());const n=+S.zoom;return n>=.25&&n<=4?n:1}
 function applyZoom(){const z=curZoom();page.style.zoom=z===1?"":String(z);document.querySelector(".ruler").style.zoom=page.style.zoom;
-  $("zPct").textContent=Math.round(z*100)+"%";drawOvl()}
+  $("zPct").textContent=Math.round(z*100)+"%";drawOvl();flowSoon()}
 function setZoom(v){const z=curZoom(),STEPS=[.25,.33,.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2,2.5,3];
   if(!CAN_ZOOM){toast("Zoom isn't available in this browser");return}
   if(v==="in")S.zoom=String(STEPS.find(s=>s>z+.01)||3);else if(v==="out")S.zoom=String([...STEPS].reverse().find(s=>s<z-.01)||.25);
@@ -76,21 +76,49 @@ function drawRuler(w){const inch=/^en/.test(H.lang),u=inch?96:96/2.54,r=document
   for(let v=-Math.floor(ml/u);ml+v*u<=w+.5;v++){const x=ml+v*u;if(x>=0)h+=`<span style="left:${x.toFixed(1)}px">${Math.abs(v)}</span>`;if(x+u/2>=0&&x+u/2<w)h+=`<i style="left:${(x+u/2).toFixed(1)}px"></i>`}
   r.innerHTML=h+`<b class="rm" style="left:0;width:${ml}px"></b><b class="rm" style="right:0;width:${pg.mr*96}px"></b>`;r.title=TR(inch?"Ruler (inches)":"Ruler (centimetres)")}
 function applyPage(){const [w0,h0]=SIZES[pg.size]||SIZES.letter,land=pg.orient==="landscape",w=land?h0:w0,h=land?w0:h0;
-  document.documentElement.style.setProperty("--pw",w*96+"px");drawRuler(w*96);page.style.minHeight=h*96+"px";page.style.padding=`${pg.mt}in ${pg.mr}in ${pg.mb}in ${pg.ml}in`;
+  document.documentElement.style.setProperty("--pw",w*96+"px");drawRuler(w*96);{const pad=`${pg.mt}in ${pg.mr}in ${pg.mb}in ${pg.ml}in`;if(CAN_ZOOM)page.style.setProperty("--pad",pad);else page.style.padding=pad}
   const hd=$("pageHeader"),ft=$("pageFooter");hd.textContent=pg.header;ft.textContent=pg.footer;hd.style.display=pg.header?"block":"none";ft.style.display=pg.footer?"block":"none";
   hd.style.top=Math.max(6,pg.mt*48-10)+"px";ft.style.bottom=Math.max(6,pg.mb*48-10)+"px";hd.style.left=ft.style.left=pg.ml+"in";hd.style.right=ft.style.right=pg.mr+"in";
   $("pageInfo").textContent=(PAPER.find(p=>p[0]===pg.size)||PAPER[0])[1].split(" (")[0]+" · "+TR(land?"Landscape":"Portrait");
   const q=s=>s.replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\s+/g," "),f="font:9pt sans-serif;color:#666;";
   let r=`@page{size:${w}in ${h}in;margin:${pg.mt}in ${pg.mr}in ${pg.mb}in ${pg.ml}in;`;
   if(pg.header)r+=`@top-center{content:"${q(pg.header)}";${f}}`;if(pg.footer)r+=`@bottom-center{content:"${q(pg.footer)}";${f}}`;if(pg.nums)r+=`@bottom-right{content:"${q(TR("Page"))} " counter(page);${f}}`;
-  $("printStyle").textContent=r+"}";applyZoom()}
+  $("printStyle").textContent=r+"}";applyZoom();layoutPages()}
+// ---------- pages ----------
+// The sheet is a stack of whole pages of the chosen paper (js/paginate.js decides where they break). A block that
+// would straddle a page's bottom margin gets a screen-only top margin from the stylesheet below, so the document
+// is never touched; print and the exports paginate by themselves.
+const flowStyle=document.head.appendChild(Object.assign(document.createElement("style"),{id:"pageFlow"}));
+let flowTimer=0;
+const flowObs=new MutationObserver(()=>flowSoon());
+const flowWatch=()=>flowObs.observe(editor,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["style","class","src","width","height","colspan","rowspan"]});
+function flowSoon(){clearTimeout(flowTimer);flowTimer=setTimeout(layoutPages,60)}
+function layoutPages(){clearTimeout(flowTimer);flowObs.disconnect();
+  try{const [w0,h0]=SIZES[pg.size]||SIZES.letter,land=pg.orient==="landscape",P=(land?w0:h0)*96,mt=pg.mt*96,mb=pg.mb*96,I=P-mt-mb;
+    flowStyle.textContent="";page.classList.remove("multi");
+    const bw=page.offsetHeight-page.clientHeight;
+    // too little room for text on a page, or no CSS zoom (a narrow page that rewraps): one sheet of the paper's height
+    if(!CAN_ZOOM||I<96||editor.children.length>4000){page.style.minHeight=P+"px";editor.style.minHeight=Math.max(0,P-mt-mb-bw)+"px";return}
+    // Measured as drawn, in CSS px: a zoomed page rounds its lines a little differently from a 100% one, and what
+    // the person sees is what has to line up. s: how far this browser's rectangles are scaled (the sheet's width is known).
+    const sc=page.getBoundingClientRect().width/((land?h0:w0)*96),s=sc>.1&&sc<8?sc:1;
+    const top0=editor.getBoundingClientRect().top,kids=[...editor.children];
+    const blocks=kids.map(k=>{const r=k.getBoundingClientRect();return{top:(r.top-top0)/s,bottom:(r.bottom-top0)/s,pb:k.classList.contains("pb")}});
+    const r=WriterPaginate.plan(blocks,{pageH:P,inner:I,border:bw});
+    flowStyle.textContent="@media screen{"+r.pushes.map(x=>`#editor>:nth-child(${x.i+1}){margin-top:${x.mt.toFixed(2)}px!important}`).join("")+"#editor>:last-child{margin-bottom:0!important}}";
+    page.style.minHeight=r.pages*P+"px";editor.style.minHeight=Math.max(0,r.pages*P-mt-mb-bw)+"px";
+    page.style.setProperty("--pgH",P+"px");page.style.setProperty("--pgN",String(r.pages));page.classList.toggle("multi",r.pages>1);
+    drawOvl()}
+  finally{flowWatch()}}
+editor.addEventListener("load",flowSoon,true);addEventListener("resize",flowSoon);
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",flowSoon);
 $("pageHeader").onclick=$("pageFooter").onclick=()=>pageDlg();
 function pageDlg(){const b=html2el(`<div class="grid2"><label>Paper<select id="pSize">${PAPER.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join("")}</select></label><label>Orientation<select id="pOri"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label></div>
 <label>Margin preset<select id="pPre"><option value="">Custom</option><option value="1,1,1,1">Normal (1 in)</option><option value=".5,.5,.5,.5">Narrow (0.5 in)</option><option value=".75,.75,.75,.75">Moderate (0.75 in)</option><option value="1,2,1,2">Wide</option></select></label>
 <div class="grid2"><label>Top (in)<input class="txt" id="pT" type="number" step=".05"></label><label>Bottom (in)<input class="txt" id="pB" type="number" step=".05"></label><label>Left (in)<input class="txt" id="pL" type="number" step=".05"></label><label>Right (in)<input class="txt" id="pR" type="number" step=".05"></label></div>
 <label>Header text<input class="txt" id="pHead"></label><label>Footer text<input class="txt" id="pFoot"></label>
 <label class="chk"><input type="checkbox" id="pNum"><span>Page numbers when printing / saving as PDF<small>Header, footer and page numbers print on every page (Chrome/Edge). They are never mixed into the document text.</small></span></label>`);
-  dialog("Page setup",b,[["Cancel"],["Apply",()=>{const n=id=>Math.min(3,Math.max(.25,parseFloat($(id).value)||1));pg={size:$("pSize").value,orient:$("pOri").value,mt:n("pT"),mb:n("pB"),ml:n("pL"),mr:n("pR"),header:$("pHead").value,footer:$("pFoot").value,nums:$("pNum").checked};applyPage();markDirty()},true]]);
+  dialog("Page setup",b,[["Cancel"],["Apply",()=>{const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?Math.min(3,Math.max(0,v)):1};pg={size:$("pSize").value,orient:$("pOri").value,mt:n("pT"),mb:n("pB"),ml:n("pL"),mr:n("pR"),header:$("pHead").value,footer:$("pFoot").value,nums:$("pNum").checked};applyPage();markDirty()},true]]);
   $("pSize").value=pg.size;$("pOri").value=pg.orient;$("pT").value=pg.mt;$("pB").value=pg.mb;$("pL").value=pg.ml;$("pR").value=pg.mr;$("pHead").value=pg.header;$("pFoot").value=pg.footer;$("pNum").checked=pg.nums;
   $("pPre").onchange=e=>{if(!e.target.value)return;const [t,r,bm,l]=e.target.value.split(",");$("pT").value=t;$("pR").value=r;$("pB").value=bm;$("pL").value=l}}
 function settingsDlg(){const b=html2el(`<label class="chk"><input type="checkbox" id="sAuto"><span><b>Autosave</b><small>Keeps a draft on the device a moment after you stop typing, so nothing is lost. Save (Ctrl+S) writes the Word file.</small></span></label>
@@ -123,14 +151,23 @@ const isUntitled=()=>new RegExp("^("+UNTITLED+"|"+TR(UNTITLED)+")( \\d+)?$","i")
 async function uniqueUntitled(){let max=-1;(await H.drafts.list()).forEach(d=>{const m=new RegExp("^(?:"+UNTITLED+"|"+TR(UNTITLED)+")(?: (\\d+))?$","i").exec(d.name);if(m)max=Math.max(max,m[1]?+m[1]:0)});const base=TR(UNTITLED);return max<0?base:base+" "+(max+1)}
 const buildDocx=()=>WriterDocx.writeDocx({editor,page:pg,styles:STY,sizes:SIZES,doc:{name:cleanName(nameEl.value),page:pg,styles:STY}});
 let saving=false;
+const NW_EXT=/\.nwriter$/i,KEEP_EXT=/\.(docx|nwriter)$/i;
+// Writer's own copy: the exact text, page and styles, so a document comes back as it was (a Word file keeps what Word can hold).
+const buildNwriter=()=>new TextEncoder().encode(JSON.stringify({...snapshot(),app:"writer"}));
+const buildAs=async ext=>ext==="nwriter"?buildNwriter():ext==="md"?new TextEncoder().encode(WriterFormats.toMarkdown(editor)):ext==="txt"?new TextEncoder().encode(editor.innerText):buildDocx();
 // as: "Save as" (the sheet). Otherwise the file this document came from, if the OS gave a handle for it.
 async function saveFile(as){if(saving)return;clearTimeout(saveTimer);
   if(isUntitled())nameEl.value=await uniqueUntitled();
   saving=true;setStatus("Saving…");
-  try{const bytes=await buildDocx(),useHandle=!as&&fileHandle;
-    const r=await H.files.save(useHandle?fileName:cleanName(nameEl.value)+".docx",bytes,useHandle?fileHandle:null);
+  try{const useHandle=!as&&fileHandle,cur=NW_EXT.test(fileName)?"nwriter":"docx",base=cleanName(nameEl.value);let r;
+    if(useHandle){r=await H.files.save(fileName,await buildAs(cur),fileHandle)}
+    else{const order=[cur,...["docx","nwriter","md","txt"].filter(e=>e!==cur)],label={docx:TR("Word document (.docx)"),nwriter:TR("Writer document (.nwriter)"),md:TR("Markdown (.md)"),txt:TR("Plain text (.txt)")},
+        formats=await Promise.all(order.map(async e=>({ext:e,label:label[e],data:await buildAs(e)})));
+      r=await H.files.save(base+"."+cur,formats[0].data,null,formats)}
     if(!r){setStatus(dirty?"Unsaved changes…":"Ready");return}
-    fileHandle=r.handle||null;fileName=r.name||cleanName(nameEl.value)+".docx";nameEl.value=cleanName(fileName.replace(/\.docx$/i,""));
+    const fmt=r.format||cur;
+    if(fmt==="md"||fmt==="txt"){const msg=r.where==="download"?"Downloaded {name}":"Saved as {name}";setStatus(dirty?"Unsaved changes…":"Ready");toast(msg,{name:r.name||base+"."+fmt});return}
+    fileHandle=r.handle||null;fileName=r.name||base+"."+fmt;nameEl.value=cleanName(fileName.replace(KEEP_EXT,""));
     dirty=false;draftSaved=false;await saveDraft();
     const msg=r.where==="download"?"Downloaded {name}":"Saved as {name}";setStatus(msg,{name:fileName});toast(msg,{name:fileName})}
   catch(e){console.warn("writer: save",e);
@@ -144,7 +181,7 @@ const openMsg=e=>OPEN_ERR[e&&e.code]?TR(OPEN_ERR[e.code]):TR("Couldn't open: {er
 async function leaveDoc(){if(!dirty)return true;if(S.autosave){draftSaved=false;await saveDraft();return draftSaved||confirm(TR("Discard unsaved changes?"))}return confirm(TR("Discard unsaved changes?"))}
 async function openFile(){let got;try{got=await H.files.open(OPEN_TYPES)}catch(e){toast(openMsg(e));return}if(!got||!got[0])return;closeDlg();await openBytes(got[0])}
 async function openBytes(f){if(!await leaveDoc())return;
-  try{const d=await importBuffer(f.name,f.data),docx=/\.docx$/i.test(f.name);
+  try{const d=await importBuffer(f.name,f.data),docx=KEEP_EXT.test(f.name);
     loadDoc(d);fileHandle=docx&&f.handle?f.handle:null;fileName=docx?f.name:"";dirty=false;draftSaved=false;await saveDraft();
     setStatus(docx?"Opened {name}":"Opened {name} · Save keeps it as a Word document",{name:f.name})}
   catch(e){console.warn("writer: open",e);toast(openMsg(e))}}
@@ -184,7 +221,7 @@ function mdToHtml(md){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").
     end();out.push("<p>"+inl(l)+"</p>")}
   end();return out.join("")}
 async function importBuffer(name,buf){const base=safeDecode(name).replace(/\.[^.]+$/,""),ext=((name.match(/\.([^.]+)$/)||[])[1]||"").toLowerCase(),mk=h=>({id:H.newId(),name:base,html:h||"<p><br></p>"});
-  if(ext==="nwriter"){const j=JSON.parse(decodeText(buf));return {...j,id:H.newId(),name:base}}
+  if(ext==="nwriter"){let j;try{j=JSON.parse(decodeText(buf))}catch{j=null}if(!j||typeof j.html!=="string")throw Object.assign(new Error("not a Writer document"),{code:"not-doc"});return {...j,id:H.newId(),name:base}}
   if(ext==="docx"){const r=await WriterDocx.readDocx(buf);return {id:H.newId(),name:base,html:r.html,page:r.page?{...DEFPAGE,...r.page}:undefined,styles:r.styles}}
   if(ext==="odt"){const r=await WriterFormats.readOdt(buf);return {id:H.newId(),name:base,html:r.html,page:r.page?{...DEFPAGE,...r.page}:undefined}}
   if(ext==="rtf")return mk(WriterFormats.readRtf(new TextDecoder("windows-1252").decode(buf)).html);
@@ -664,7 +701,12 @@ function keyboardMenus(){const tops=()=>[...document.querySelectorAll("#menubar 
     else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenus();top.focus()}
     else if(e.key==="Tab"){closeMenus()}},true);
   addEventListener("keyup",e=>{if(e.key==="Alt"&&altAlone){altAlone=false;e.preventDefault();const a=document.activeElement;if(a&&a.classList.contains("mtop")){closeMenus();editor.focus()}else{const t=tops()[0];if(t)t.focus()}}})}
-const ACT={new:newDoc,open:openDlg,save:()=>saveFile(false),saveas:()=>saveFile(true),rename:renameDlg,txt:exportTxt,md:exportMd,setup:pageDlg,print:()=>window.print(),del:removeDoc,
+// The browser's print dialog decides the paper, the margins and the scale; Writer can only say what to choose there.
+function printDlg(){if(S.printTip===false){window.print();return}
+  const [w0,h0]=SIZES[pg.size]||SIZES.letter,L=pg.orient==="landscape",mm=n=>Math.round(n*25.4),name=(PAPER.find(p=>p[0]===pg.size)||PAPER[0])[1].split(" (")[0];
+  const box=html2el(`<div><p>${esc(TR("In the print dialog choose paper {paper} ({w} × {h} mm), margins Default and scale 100%. A different paper moves and resizes the page.",{paper:name,w:mm(L?h0:w0),h:mm(L?w0:h0)}))}</p><label class="chk"><input type="checkbox" id="pTipOff"> ${esc(TR("Don't show this again"))}</label></div>`);
+  dialog(TR("Print"),box,[["Cancel"],["Print",()=>{if($("pTipOff").checked){S.printTip=false;applySettings()}setTimeout(()=>window.print(),80)},true]])}
+const ACT={new:newDoc,open:openDlg,save:()=>saveFile(false),saveas:()=>saveFile(true),rename:renameDlg,txt:exportTxt,md:exportMd,setup:pageDlg,print:printDlg,del:removeDoc,
  cut:()=>{restore();document.execCommand("cut")},copy:()=>{restore();document.execCommand("copy")},paste:()=>pasteIt(false),pastetxt:()=>pasteIt(true),ospaste:()=>osPaste(),find:findDlg,
  fullscreen:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast("Full screen isn't available here")),
  tablepick:()=>setTimeout(()=>$("tablePick").classList.add("open"),0),image:()=>$("imageBtn").click(),link:()=>$("linkBtn").click(),hr:()=>exec("insertHTML","<hr><p><br></p>"),pb:()=>exec("insertHTML",'<div class="pb" contenteditable="false"></div><p><br></p>'),
@@ -675,7 +717,7 @@ $("docTitle").onclick=renameDlg;
 // Keys: Ctrl+S/Shift+S/O/F/H/K/P here; menus by keyboard (F10 or Alt, arrows, Enter, Esc) in keyboardMenus().
 addEventListener("keydown",e=>{if(e.key==="Escape"){if($("dlg").style.display==="flex"){closeDlg();return}closeMenus();hideCm();hideChip();if($("fpanel").style.display==="block"){closePanel();editor.focus();return}if(selObj){barHidden=selObj;drawOvl()}return}
   if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
-  if(k==="s"){e.preventDefault();saveFile(e.shiftKey)}else if(k==="o"){e.preventDefault();openDlg()}else if(k==="f"||k==="h"){e.preventDefault();findDlg()}else if(k==="k"){e.preventDefault();linkDlg()}else if(k==="p"){e.preventDefault();window.print()}else if(e.code==="Digit0"&&!e.shiftKey){e.preventDefault();setZoom("100")}
+  if(k==="s"){e.preventDefault();saveFile(e.shiftKey)}else if(k==="o"){e.preventDefault();openDlg()}else if(k==="f"||k==="h"){e.preventDefault();findDlg()}else if(k==="k"){e.preventDefault();linkDlg()}else if(k==="p"){e.preventDefault();printDlg()}else if(e.code==="Digit0"&&!e.shiftKey){e.preventDefault();setZoom("100")}
   else if(docKey(e)){e.preventDefault()}});
 editor.addEventListener("keydown",e=>{if(e.key!=="Tab"||e.ctrlKey||e.altKey||e.metaKey)return;const td=curCell();if(!td)return;e.preventDefault();
   const tb=td.closest("table"),cells=[...tb.querySelectorAll("td,th")].filter(c=>c.closest("table")===tb),i=cells.indexOf(td);let n=cells[i+(e.shiftKey?-1:1)];

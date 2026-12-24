@@ -13,6 +13,7 @@ import coreFs from './nucleo-fs.js';
 import { OS_PRIVATE } from './appbroker.js';
 
 const ROOT = '/data';
+export const DESKTOP = ROOT + '/Desktop';          // the OS desktop's own folder: where the sheet opens first
 // Folders of the OS itself, never offered (the same list the broker refuses to store apps).
 const HIDDEN = new Set(OS_PRIVATE);
 export const OPEN_MAX_BYTES = 64 * 1024 * 1024;
@@ -33,6 +34,12 @@ export function cleanName(n) {
   const s = String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f<>:"|?*\\/]/g, '').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 120);
   return s;
 }
+const svg = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PLACE_ICON = {
+  desktop: svg('<rect x="1.8" y="2.5" width="12.4" height="8.2" rx="1.2"/><path d="M5.5 13.5h5M8 10.7v2.8"/>'),
+  device: svg('<path d="M3.5 2h7l2.5 2.5V14H3.5z"/><path d="M6 2v3M8.2 2v3"/>'),
+  folder: svg('<path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.3 1.5H13c.7 0 1.2.5 1.2 1.2v6.3c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/>'),
+};
 const human = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
 export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
@@ -45,14 +52,18 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
   }
 
   // The sheet. mode 'open' | 'save'. Resolves what the user chose, or null.
-  function sheet({ mode, appName, types, multiple, name, bytes, mime, dirKey, altKey, pathOnly, title, dir: startDir }) {
+  function sheet({ mode, appName, types, multiple, name, bytes, mime, formats, dirKey, altKey, pathOnly, title, dir: startDir }) {
     if (current) current.close(null);
     const want = (types || []).map((x) => String(x).toLowerCase());
     const fits = (n) => !want.length || want.includes(extOf(n));
+    // "Save as type": the app offers the same document in several formats, each with its own bytes (more than one, or no choice to make).
+    const fmts = mode === 'save' && !pathOnly && Array.isArray(formats) && formats.length > 1 ? formats : null;
+    let fext = fmts ? ((fmts.find((f) => f.ext === extOf(name)) || fmts[0]).ext) : extOf(name);
+    const bytesFor = (e) => (fmts ? (fmts.find((f) => f.ext === e) || fmts[0]).bytes : bytes);
     // Where the app last saved, else where it last opened from (a signed copy lands next to the original).
     let dir = browsable(startDir) ? startDir : recall && recall(dirKey);
     if (!browsable(dir) && altKey) dir = recall && recall(altKey);
-    if (!browsable(dir)) dir = ROOT;
+    if (!browsable(dir)) dir = DESKTOP;
     return new Promise((resolve) => {
       const scrim = document.createElement('div');
       scrim.className = 'os-files-scrim';
@@ -61,14 +72,20 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       if (!title) title = mode === 'open' ? tr('fd_open_title') : tr('fd_save_title');
       box.innerHTML =
         `<div class="fd-head"><h3>${esc(title)}</h3>${appName ? `<span class="fd-app">${esc(appName)}</span>` : ''}</div>` +
-        `<div class="fd-where"><button class="fd-up" type="button" aria-label="${esc(tr('fd_up'))}" title="${esc(tr('fd_up'))}">` +
+        `<div class="fd-where"><button class="fd-back" type="button" aria-label="${esc(tr('fd_back'))}" title="${esc(tr('fd_back'))}">` +
+          `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7.5 3.5 3 8l4.5 4.5"/></svg></button>` +
+          `<button class="fd-fwd" type="button" aria-label="${esc(tr('fd_forward'))}" title="${esc(tr('fd_forward'))}">` +
+          `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M8.5 3.5 13 8l-4.5 4.5"/></svg></button>` +
+          `<button class="fd-up" type="button" aria-label="${esc(tr('fd_up'))}" title="${esc(tr('fd_up'))}">` +
           `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>` +
           `<nav class="fd-crumbs"></nav>` +
           (mode === 'save' ? `<button class="fd-mk" type="button">${esc(tr('fd_new_folder'))}</button>` : '') +
         `</div>` +
-        `<div class="fd-list" role="listbox" tabindex="0" aria-label="${esc(tr('fd_device'))}"></div>` +
+        `<div class="fd-body"><nav class="fd-places" aria-label="${esc(tr('fd_places'))}"></nav>` +
+        `<div class="fd-list" role="listbox" tabindex="0" aria-label="${esc(tr('fd_device'))}"></div></div>` +
         (mode === 'save'
-          ? `<label class="fd-name"><span>${esc(tr('fd_name'))}</span><input type="text" autocomplete="off" spellcheck="false"></label>`
+          ? `<label class="fd-name"><span>${esc(tr('fd_name'))}</span><input type="text" autocomplete="off" spellcheck="false"></label>` +
+            (fmts ? `<label class="fd-name fd-type"><span>${esc(tr('fd_save_type'))}</span><select>${fmts.map((f) => `<option value="${esc(f.ext)}"${f.ext === fext ? ' selected' : ''}>${esc(f.label || '.' + f.ext)}</option>`).join('')}</select></label>` : '')
           : (want.length ? `<div class="fd-types">${esc(tr('fd_types', { types: want.map((x) => '.' + x).join(' ') }))}</div>` : '')) +
         `<div class="fd-msg" role="status" hidden></div>` +
         `<div class="fd-row">` +
@@ -83,9 +100,11 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       requestAnimationFrame(() => scrim.classList.add('show'));
 
       const $ = (s) => box.querySelector(s);
-      const listEl = $('.fd-list'), crumbs = $('.fd-crumbs'), msg = $('.fd-msg'), ok = $('[data-act="ok"]');
-      const nameIn = $('.fd-name input');
+      const listEl = $('.fd-list'), placesEl = $('.fd-places'), crumbs = $('.fd-crumbs'), msg = $('.fd-msg'), ok = $('[data-act="ok"]');
+      const nameIn = $('.fd-name input'), typeSel = $('.fd-type select');
       let entries = [], picked = new Set(), focusIdx = -1, busy = false, closed = false, deviceOk = true;
+      const hist = [];                                  // the folders visited, for Back and Forward
+      let hpos = -1;
       if (nameIn) nameIn.value = name || '';
 
       const say = (text, kind) => { msg.hidden = !text; msg.textContent = text || ''; msg.dataset.kind = kind || ''; };
@@ -103,6 +122,23 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
         if (mode === 'open') ok.disabled = busy || !deviceOk || ![...picked].some((n) => entries.find((e) => e.name === n && e.type === 'file'));
         else ok.disabled = busy || !deviceOk || !cleanName(nameIn.value);
       }
+      // The sidebar: the desktop, the whole device storage, then the folders at its top level (the SD card's own).
+      let folders = [];
+      function paintPlaces() {
+        const at = (p) => dir === p || dir.startsWith(p + '/');
+        const item = (p, label, icon) => `<button type="button" class="fd-place${at(p) && (p !== ROOT || !folders.some((f) => at(f.path)) && !at(DESKTOP)) ? ' on' : ''}" data-p="${esc(p)}" title="${esc(label)}">` +
+          `<span class="fd-ic">${icon}</span><span class="fd-n">${esc(label)}</span></button>`;
+        placesEl.innerHTML = item(DESKTOP, tr('fd_desktop'), PLACE_ICON.desktop) + item(ROOT, tr('fd_device'), PLACE_ICON.device) +
+          (folders.length ? '<hr>' : '') + folders.map((f) => item(f.path, f.name, PLACE_ICON.folder)).join('');
+      }
+      async function loadPlaces() {
+        try {
+          folders = (await list(ROOT)).filter((e) => e.type === 'dir' && joinPath(ROOT, e.name) !== DESKTOP)
+            .map((e) => ({ name: e.name, path: joinPath(ROOT, e.name) }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })).slice(0, 300);
+        } catch { folders = []; }
+        if (!closed) paintPlaces();
+      }
       function paintCrumbs() {
         const parts = dir.slice(ROOT.length).split('/').filter(Boolean);
         let acc = ROOT;
@@ -111,6 +147,8 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
         crumbs.innerHTML = items.join('');
         crumbs.scrollLeft = crumbs.scrollWidth;             // a deep folder shows its own name, not the root
         $('.fd-up').disabled = dir === ROOT;
+        $('.fd-back').disabled = hpos <= 0;
+        $('.fd-fwd').disabled = hpos >= hist.length - 1;
       }
       function paintList() {
         if (!deviceOk) { listEl.innerHTML = `<div class="fd-empty">${esc(tr('fd_no_device'))}</div>`; return; }
@@ -129,7 +167,7 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       // The newest navigation wins: a slow listing of a folder left meanwhile never paints over the one shown now
       // (Open would then pick a file of the wrong folder).
       let nav = 0;
-      async function go(next) {
+      async function go(next, viaHistory) {
         if (!browsable(next)) return;
         const mine = ++nav;
         busy = true; refreshOk();
@@ -139,6 +177,7 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
           if (mine !== nav || closed) return;
           got.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) : a.type === 'dir' ? -1 : 1));
           entries = got; dir = next; deviceOk = true; picked.clear(); focusIdx = -1; say('');
+          if (!viaHistory && hist[hpos] !== dir) { hist.splice(hpos + 1); hist.push(dir); hpos = hist.length - 1; }
           if (remember) remember(dirKey, dir);
         } catch {
           if (mine !== nav || closed) return;
@@ -147,7 +186,7 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
         }
         busy = false;
         listEl.removeAttribute('aria-busy');
-        paintCrumbs(); paintList(); refreshOk();
+        paintCrumbs(); paintPlaces(); paintList(); refreshOk();
       }
 
       async function readDevice(names) {
@@ -161,6 +200,14 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
         }
         return out;
       }
+      // The typed name with the extension of the chosen type; a typed extension of another offered type switches the type.
+      function finalName() {
+        let n = cleanName(nameIn.value);
+        const te = extOf(n);
+        if (fmts && fmts.some((f) => f.ext === te)) { fext = te; if (typeSel) typeSel.value = te; }
+        if (fext && extOf(n) !== fext && !pathOnly) n += '.' + fext;
+        return n;
+      }
       async function confirmOk() {
         if (ok.disabled) return;
         if (mode === 'open') {
@@ -172,9 +219,7 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
           catch (e) { busy = false; refreshOk(); say(tr(e && e.message === 'large' ? 'fd_too_large' : 'fd_read_fail'), 'err'); }
           return;
         }
-        let n = cleanName(nameIn.value);
-        const ext = extOf(name);
-        if (ext && extOf(n) !== ext && !pathOnly) n += '.' + ext;   // the type stays what the app made
+        const n = finalName();                                      // the type stays what the app made, or what the user chose
         if (!n) return;
         const hit = entries.find((e) => e.name === n);
         if (hit && hit.type === 'dir') { say(tr('fd_is_folder'), 'err'); return; }
@@ -189,10 +234,10 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
         busy = true; refreshOk(); say(tr('fd_saving'));
         try {
           // Atomic and space-checked (nucleo-fs.js): a failure leaves any previous file as it was.
-          await fs.write(path, bytes, { mkdir: false, onProgress: (done, total) => {
+          await fs.write(path, bytesFor(fext), { mkdir: false, onProgress: (done, total) => {
             if (total > 512 * 1024) say(tr('fd_saving_pct', { pct: Math.floor((done / total) * 100) }));
           } });
-          close({ where: 'device', path, name: n });
+          close({ where: 'device', path, name: n, format: fext });
         } catch (e) {
           busy = false; refreshOk(); say(tr(e && e.code === 'no-space' ? 'fd_no_space' : 'fd_save_fail'), 'err');
         }
@@ -228,11 +273,22 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       listEl.addEventListener('dblclick', (ev) => {
         const it = ev.target.closest('.fd-item'); if (it && entries[+it.dataset.i] && entries[+it.dataset.i].type === 'file') activate(+it.dataset.i);
       });
+      placesEl.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-p]'); if (b) go(b.dataset.p); });
       crumbs.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-p]'); if (b) go(b.dataset.p); });
+      const back = () => { if (hpos > 0 && !busy) { hpos--; go(hist[hpos], true); } };
+      const forward = () => { if (hpos < hist.length - 1 && !busy) { hpos++; go(hist[hpos], true); } };
+      $('.fd-back').addEventListener('click', back);
+      $('.fd-fwd').addEventListener('click', forward);
       $('.fd-up').addEventListener('click', () => { if (dir !== ROOT) go(parentOf(dir)); });
       $('[data-act="cancel"]').addEventListener('click', () => close(null));
       ok.addEventListener('click', confirmOk);
       scrim.addEventListener('pointerdown', (ev) => { if (ev.target === scrim) close(null); });
+      if (typeSel) typeSel.addEventListener('change', () => {
+        fext = typeSel.value;
+        const cur = cleanName(nameIn.value), ce = extOf(cur);
+        nameIn.value = fmts.some((f) => f.ext === ce) ? cur.slice(0, -(ce.length + 1)) + '.' + fext : cur;
+        delete box.dataset.replace; ok.textContent = tr('fd_save'); say(''); refreshOk();
+      });
       if (nameIn) nameIn.addEventListener('input', () => { delete box.dataset.replace; ok.textContent = tr('fd_save'); say(''); refreshOk(); });
 
       const mk = $('.fd-mk');
@@ -265,12 +321,13 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       // browser lets the file input open and the download start.
       if ($('.fd-alt')) $('.fd-alt').addEventListener('click', () => {
         if (mode === 'save') {
-          const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+          const dn = finalName() || name;
+          const url = URL.createObjectURL(new Blob([bytesFor(fext)], { type: (fmts && (fmts.find((f) => f.ext === fext) || {}).mime) || mime || 'application/octet-stream' }));
           const a = document.createElement('a');
-          a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+          a.href = url; a.download = dn; a.rel = 'noopener'; a.style.display = 'none';
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 60000);
-          close({ where: 'download', name });
+          close({ where: 'download', name: dn, format: fext });
           return;
         }
         const input = $('.fd-file');
@@ -305,7 +362,7 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
           return;
         }
         if (inField) return;
-        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !ev.altKey) {
           ev.preventDefault();
           if (!entries.length) return;
           focusIdx = Math.max(0, Math.min(entries.length - 1, focusIdx + (ev.key === 'ArrowDown' ? 1 : -1)));
@@ -313,10 +370,14 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
           if (e.type === 'file') pick(focusIdx, false); else { paintList(); refreshOk(); }
           return;
         }
-        if (ev.key === 'Backspace' || (ev.key === 'ArrowLeft' && ev.altKey)) { ev.preventDefault(); if (dir !== ROOT) go(parentOf(dir)); }
+        // Like a file manager: Backspace and Alt+Left go back, Alt+Right forward, Alt+Up one folder up.
+        if (ev.key === 'Backspace' || (ev.key === 'ArrowLeft' && ev.altKey)) { ev.preventDefault(); back(); }
+        else if (ev.key === 'ArrowRight' && ev.altKey) { ev.preventDefault(); forward(); }
+        else if (ev.key === 'ArrowUp' && ev.altKey) { ev.preventDefault(); if (dir !== ROOT) go(parentOf(dir)); }
       }
       document.addEventListener('keydown', onKey, true);
 
+      paintPlaces(); loadPlaces();
       go(dir).then(() => {
         if (nameIn) {
           nameIn.focus();
@@ -334,8 +395,8 @@ export function createFileDialog({ t, fs = coreFs, remember, recall } = {}) {
       return r ? r.files : null;
     },
     // → { where: 'device', path, name } | { where: 'download', name } | null (cancelled)
-    save({ appId, appName, name, bytes, mime } = {}) {
-      return sheet({ mode: 'save', appName, name, bytes, mime, dirKey: 'save.' + (appId || ''), altKey: 'open.' + (appId || '') });
+    save({ appId, appName, name, bytes, mime, formats } = {}) {
+      return sheet({ mode: 'save', appName, name, bytes, mime, formats, dirKey: 'save.' + (appId || ''), altKey: 'open.' + (appId || '') });
     },
     // For system apps (same origin) that read and write themselves: the sheet only answers WHERE.
     // mode 'open' → [path…] | null; mode 'save' → path | null (a replacement already confirmed).
