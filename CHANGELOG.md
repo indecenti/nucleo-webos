@@ -6,6 +6,9 @@ point here for the web OS. Format: newest first; an entry names the edition when
 ## Unreleased
 
 ### For users
+- **ANIMA in the browser answers as the current firmware does** (ANIMA 0.1.5): the offline engine is rebuilt from the
+  Cardputer's sources, which had moved on. A request to write a program is handed to Code, and personal memory follows
+  the device's.
 - **Store web apps install from the browser on the Cardputer and the P4 too** (with their next firmware): the Store in
   the desktop verifies the app and writes it to `/data/store-apps`, where the device serves it. Before, only the
   Handheld could, and the others said "This device does not install store apps yet: it needs an update" even when
