@@ -9,6 +9,11 @@ point here for the web OS. Format: newest first; an entry names the edition when
 - **ANIMA in the browser answers as the current firmware does** (ANIMA 0.1.5): the offline engine is rebuilt from the
   Cardputer's sources, which had moved on. A request to write a program is handed to Code, and personal memory follows
   the device's.
+- **Video Studio converts again on a Cardputer filled by a release** (Video Studio 0.2.3; NucleoOs issue 21, reported by
+  akenolt): its engine was left out of the SD content and nothing else provided it ("failed to load
+  vendor/ffmpeg/ffmpeg.js"). Its scripts now ship; the 32 MB core, when it is not on the device, is downloaded from the
+  internet the first time, checked, and kept by the browser. After a failure the next video tries again.
+- **Paint's image generation finds its runtime** on the Cardputer and the P4: same cause, its scripts now ship.
 - **Store web apps install from the browser on the Cardputer and the P4 too** (with their next firmware): the Store in
   the desktop verifies the app and writes it to `/data/store-apps`, where the device serves it. Before, only the
   Handheld could, and the others said "This device does not install store apps yet: it needs an update" even when

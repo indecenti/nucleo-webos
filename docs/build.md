@@ -63,8 +63,10 @@ On every edition (`NEVER_SHIPPED` in `tools/build.py`):
   software, see `docs/migration/external-resources.json`).
 
 On the Cardputer only: the heavy optional assets its own SD release leaves out (`models/`,
-`vendor/onnxruntime-web`, `vendor/ffmpeg`, `vendor/wllama`, `forge/vendor`, `*.pcm/.gguf/.npy/.onnx`), installable
-in-app.
+`vendor/wllama`, `forge/vendor`, `*.pcm/.gguf/.npy/.onnx`), installable in-app, and the `.wasm` of
+`vendor/onnxruntime-web` (Paint) and `vendor/ffmpeg` (Video Studio), which the app downloads from its CDN when the
+device does not have it (the P4 leaves the same out). The scripts beside a `.wasm` always ship: nothing else provides them
+(`tests/build_test.py`).
 
 ## Service worker cache
 

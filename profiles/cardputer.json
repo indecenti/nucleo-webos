@@ -11,8 +11,8 @@
  },
  "exclude": [
   {"glob": "apps/*/www/**/models/**", "why": "heavy optional assets, installable in-app (NucleoOs sd_deploy.py RELEASE_HEAVY)"},
-  {"glob": "apps/*/www/**/vendor/onnxruntime-web/**", "why": "heavy optional asset, installable in-app (RELEASE_HEAVY)"},
-  {"glob": "apps/*/www/**/vendor/ffmpeg/**", "why": "heavy optional asset, installable in-app (RELEASE_HEAVY)"},
+  {"glob": "apps/*/www/**/vendor/onnxruntime-web/*.wasm*", "why": "23 MB: Paint takes it from its CDN when it is not on the card (RELEASE_HEAVY_WASM). Its scripts ship: nothing else provides them"},
+  {"glob": "apps/*/www/**/vendor/ffmpeg/*.wasm*", "why": "32 MB: Video Studio takes it from its CDN when it is not on the card (RELEASE_HEAVY_WASM). Its scripts ship: nothing else provides them"},
   {"glob": "apps/*/www/**/vendor/wllama/**", "why": "heavy optional asset, installable in-app (RELEASE_HEAVY)"},
   {"glob": "apps/*/www/**/forge/vendor/**", "why": "heavy optional asset, installable in-app (RELEASE_HEAVY)"},
   {"glob": "**/*.{pcm,gguf,npy,onnx}", "why": "heavy optional asset, installable in-app (RELEASE_HEAVY_EXT)"},

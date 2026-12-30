@@ -26,11 +26,11 @@
    "why": "heavy runtime or model the app fetches from its CDN when it is not on the card (Vosk, WebLLM/wllama, ONNX); also kept out of the P4 repo, which commits sd/web"
   },
   {
-   "glob": "apps/*/www/**/vendor/onnxruntime-web/**",
+   "glob": "apps/*/www/**/vendor/onnxruntime-web/*.wasm*",
    "why": "heavy runtime or model the app fetches from its CDN when it is not on the card (Vosk, WebLLM/wllama, ONNX); also kept out of the P4 repo, which commits sd/web"
   },
   {
-   "glob": "apps/*/www/**/vendor/ffmpeg/**",
+   "glob": "apps/*/www/**/vendor/ffmpeg/*.wasm*",
    "why": "heavy runtime or model the app fetches from its CDN when it is not on the card (Vosk, WebLLM/wllama, ONNX); also kept out of the P4 repo, which commits sd/web"
   },
   {

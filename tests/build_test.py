@@ -253,10 +253,26 @@ class Builds(unittest.TestCase):
 
     def test_cardputer_profile(self):
         f = self.files["cardputer"]
-        self.assertFalse([p for p in f if "/forge/vendor/" in p or "/vendor/onnxruntime-web/" in p])
+        self.assertFalse([p for p in f if "/forge/vendor/" in p])
         b = self.info["cardputer"]["budget"]
         self.assertTrue(b["ok"])
         self.assertLessEqual(b["used"], b["bytes"])
+
+    def test_engine_scripts_ship(self):
+        """An engine's .wasm may stay out (the app has a CDN for it), its scripts never: nothing else provides them
+        (NucleoOs issue 21: Video Studio and Paint got a 404 on every release install)."""
+        want = {"video-studio": ["vendor/ffmpeg/" + n for n in ("ffmpeg.js", "814.ffmpeg.js", "ffmpeg-core.js")],
+                "paint": ["vendor/onnxruntime-web/" + n for n in ("ort.webgpu.min.mjs", "ort-wasm-simd-threaded.asyncify.mjs")]}
+        for ed in EDITIONS:
+            mid = "" if ed == "p4" else "www/"
+            shipped = {a["id"] for a in self.info[ed]["apps"]}
+            for app in shipped & set(want):
+                for n in want[app]:
+                    with self.subTest(ed, file=n):
+                        self.assertIn(f"apps/{app}/{mid}{n}", self.files[ed])
+        for ed in ("cardputer", "p4"):
+            self.assertFalse([p for p in self.files[ed] if ("/vendor/ffmpeg/" in p or "/vendor/onnxruntime-web/" in p)
+                              and ".wasm" in p.rsplit("/", 1)[-1].replace("ort-wasm.manifest", "")], ed)
 
     def test_build_json(self):
         for ed in EDITIONS:
