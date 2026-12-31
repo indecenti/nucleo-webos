@@ -55,8 +55,8 @@ test('the ADV web-OS battery (2026-10-10): device subject, IP / firmware wording
 
 test('every engine gets one compact line of the live device state', () => {
   const st = { version: '0.4.0', uptime_s: 5025, free_heap: 26820, profile: 'web', storage: { mounted: true, total_bytes: 31998345216, free_bytes: 18714492928 },
-    battery: { pct: 100, mv: 4152 }, network: { mode: 'sta', ssid: 'nonnoBob', ip: '192.168.0.104' } };
-  assert.equal(deviceLine(st, 'it'), 'SD 18.7 GB liberi su 32.0, batteria 100%, acceso da 1 h 23 min, Wi-Fi «nonnoBob» 192.168.0.104, RAM 26 KB, modalità web (cervello offline in pausa), NucleoOS 0.4.0');
+    battery: { pct: 100, mv: 4152 }, network: { mode: 'sta', ssid: 'ReteDiProva', ip: '192.0.2.104' } };
+  assert.equal(deviceLine(st, 'it'), 'SD 18.7 GB liberi su 32.0, batteria 100%, acceso da 1 h 23 min, Wi-Fi «ReteDiProva» 192.0.2.104, RAM 26 KB, modalità web (cervello offline in pausa), NucleoOS 0.4.0');
   assert.match(deviceLine(st, 'en'), /^SD 18\.7 GB free of 32\.0, battery 100%, up 1 h 23 min/);
   assert.ok(deviceLine(st, 'it').length < 200, 'small enough for every prompt');
   assert.equal(deviceLine(null), '');
@@ -66,7 +66,7 @@ test('every engine gets one compact line of the live device state', () => {
 const ST = {
   os: 'NucleoOS', version: '0.4.0+0.g6c81727*', uptime_s: 5025, free_heap: 26820, largest_free_block: 8192,
   storage: { mounted: true, fs: 'FAT32', total_bytes: 31998345216, free_bytes: 18714492928 },
-  network: { mode: 'sta', ssid: 'nonnoBob', ip: '192.168.0.104', time_synced: true, time: 1790808000 },
+  network: { mode: 'sta', ssid: 'ReteDiProva', ip: '192.0.2.104', time_synced: true, time: 1790808000 },
   battery: { pct: 100, mv: 4152 },
 };
 
@@ -95,7 +95,7 @@ test('the SD answer is the real value, in decimal GB like the desktop', () => {
 test('battery, network, RAM, uptime and version come straight from the status', () => {
   assert.equal(liveFromStatus('battery', ST, 'it'), 'Batteria al 100% (4,15 V).');
   assert.equal(liveFromStatus('battery', { ...ST, battery: undefined }, 'en'), 'This device does not report its battery level.');
-  assert.equal(liveFromStatus('network', ST, 'en'), 'Connected to the Wi-Fi network “nonnoBob”, address 192.168.0.104.');
+  assert.equal(liveFromStatus('network', ST, 'en'), 'Connected to the Wi-Fi network “ReteDiProva”, address 192.0.2.104.');
   assert.equal(liveFromStatus('network', { ...ST, network: { mode: 'off' } }, 'it'), 'Il dispositivo non è connesso a nessuna rete.');
   assert.equal(liveFromStatus('ram', ST, 'it'), 'RAM libera: 26 KB (il blocco più grande è 8 KB).');
   assert.equal(liveFromStatus('uptime', ST, 'it'), 'Il dispositivo è acceso da 1 h 23 min.');
