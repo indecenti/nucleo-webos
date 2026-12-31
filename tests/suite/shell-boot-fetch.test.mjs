@@ -101,6 +101,16 @@ test('mixed transient failures then success', async () => {
   assert.equal(h.calls.length, 3);
 });
 
+test('after a timeout the next attempt waits longer (2x, then 3x); a busy answer changes nothing', async () => {
+  const limits = [];
+  const late = () => Object.assign(new Error('slow'), { name: 'TimeoutError' });
+  const steps = [res(503), late(), late(), late(), res(200, { v: 1 })];
+  const fetch = async () => { const s = steps.shift(); if (s instanceof Error) throw s; return s; };
+  const fetchJSON = makeFetchJSON({ fetch, sleep: async () => {}, AbortSignal: { timeout: (ms) => { limits.push(ms); return {}; } } });
+  assert.deepEqual(await fetchJSON('/api/apps', { tries: 5, timeout: 1000 }), { v: 1 });
+  assert.deepEqual(limits, [1000, 1000, 2000, 3000, 3000]);
+});
+
 test('missing dependencies throw at construction', () => {
   assert.throws(() => makeFetchJSON({ sleep: async () => {} }), /fetch dependency required/);
   assert.throws(() => makeFetchJSON({ fetch: async () => {} }), /sleep dependency required/);

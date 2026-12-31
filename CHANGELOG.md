@@ -6,6 +6,10 @@ point here for the web OS. Format: newest first; an entry names the edition when
 ## Unreleased
 
 ### For users
+- **The desktop starts better on a slow or busy device.** When the device takes more than a few seconds to answer,
+  the desktop now waits longer on the next try instead of asking again at the same pace: before, every copy queued
+  behind the others and the desktop could come up with a stand-in list of apps. A browser that already did the first-run
+  wizard no longer downloads it at every start.
 - **ANIMA in the browser answers as the current firmware does** (ANIMA 0.1.5): the offline engine is rebuilt from the
   Cardputer's sources, which had moved on. A request to write a program is handed to Code, and personal memory follows
   the device's.
