@@ -1221,10 +1221,47 @@
      ],
      "recognised": true,
      "core_missing": []
+    },
+    {
+     "version": "0.8.14",
+     "caps": [
+      "ai.relay",
+      "anima.device",
+      "anima.l1",
+      "apps.install",
+      "apps.nap",
+      "device.display",
+      "device.fido",
+      "device.gpio",
+      "device.ir",
+      "device.link",
+      "device.mic",
+      "device.tts",
+      "device.voice",
+      "diag",
+      "downloads.companion",
+      "fs.append",
+      "games.native-save",
+      "games.play",
+      "mail.smtp",
+      "net.proxy",
+      "ota",
+      "ota.firmware",
+      "pairing.sessions",
+      "power",
+      "runtime.service",
+      "seat.single",
+      "settings.boot",
+      "time.set",
+      "time.zone",
+      "wifi.manage"
+     ],
+     "recognised": true,
+     "core_missing": []
     }
    ],
    "head": {
-    "commit": "82463841",
+    "commit": "ab2f356e",
     "caps": [
      "ai.relay",
      "anima.device",
@@ -2906,7 +2943,7 @@
     }
    ],
    "head": {
-    "commit": "5b6b86d2",
+    "commit": "2724d350",
     "caps": [
      "ai.relay",
      "anima.conv",
