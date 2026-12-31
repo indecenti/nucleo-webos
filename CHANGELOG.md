@@ -10,6 +10,8 @@ point here for the web OS. Format: newest first; an entry names the edition when
   the desktop now waits longer on the next try instead of asking again at the same pace: before, every copy queued
   behind the others and the desktop could come up with a stand-in list of apps. A browser that already did the first-run
   wizard no longer downloads it at every start.
+- **Updates: "Open Settings" answers at once** (Updates 1.0.4): on a slow device the button was on screen some time
+  before it worked, and a click in between did nothing.
 - **ANIMA in the browser answers as the current firmware does** (ANIMA 0.1.5): the offline engine is rebuilt from the
   Cardputer's sources, which had moved on. A request to write a program is handed to Code, and personal memory follows
   the device's.
